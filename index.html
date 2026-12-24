@@ -25,23 +25,17 @@ button:disabled{opacity:.45;cursor:default}
   <div>ความชื้น (%)<b id="hum">–</b></div>
 </div>
 <p id="status" role="status">ยังไม่ได้เชื่อมต่อ</p>
+<button id="connect">เชื่อมต่อ WiFi</button>
 <button id="toggle" disabled>เปิดพัดลม</button>
 <button id="mode" disabled>เปิดโหมดอัตโนมัติ</button>
 <p>โหมดอัตโนมัติ: เปิดและปิดพัดลมที่ (°C)</p>
 <div class="row"><input id="tOn" type="number" step="0.5" aria-label="อุณหภูมิเปิดพัดลม" placeholder="เปิด"><input id="tOff" type="number" step="0.5" aria-label="อุณหภูมิปิดพัดลม" placeholder="ปิด"></div>
 <button id="save" disabled>บันทึกอุณหภูมิ</button>
-<input id="host" placeholder="Cluster URL (xxxx.hivemq.cloud)">
-<input id="user" placeholder="ชื่อผู้ใช้ MQTT">
-<input id="pass" type="password" placeholder="รหัสผ่าน MQTT">
-<button id="connect">เชื่อมต่อ WiFi</button>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const $ = i => document.getElementById(i);
 let client, board = false, data = null;
-try { const s = JSON.parse(localStorage.getItem('fan') || '{}');
-  for (const k of ['host','user','pass']) $(k).value = s[k] || ''; } catch {}
-
 function render(text) {
   const ok = client?.connected && board && data;
   const [t, h, f, a, hi, lo] = ok ? data : [];
@@ -58,15 +52,12 @@ function render(text) {
 }
 
 function connect() {
-  const c = { host: $('host').value.trim(), user: $('user').value, pass: $('pass').value };
-  if (!c.host || !c.user || !c.pass) return render('กรอกข้อมูลให้ครบทั้ง 3 ช่อง');
   client?.end(true);
   board = false; data = null;
-  client = mqtt.connect(`wss://${c.host}:8884/mqtt`, { username: c.user, password: c.pass });
+  client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
   render('กำลังเชื่อมต่อ');
   client.on('connect', () => {
-    try { localStorage.setItem('fan', JSON.stringify(c)); } catch {}
-    client.subscribe(['home/fan/status', 'home/fan/online']);
+    client.subscribe(['kong1650-batty-7f3a/status', 'kong1650-batty-7f3a/online']);
     render();
   });
   client.on('message', (topic, msg) => {
@@ -75,22 +66,21 @@ function connect() {
     render();
   });
   client.on('close', () => render());
-  client.on('error', () => render('เชื่อมต่อไม่ได้ ตรวจสอบข้อมูลที่กรอก'));
+  client.on('error', () => render('เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ต'));
 }
 
-$('connect').onclick = connect;
-$('toggle').onclick = () => client.publish('home/fan/set', data[2] === '1' ? 'fan:0' : 'fan:1');
-$('mode').onclick = () => client.publish('home/fan/set', data[3] === '1' ? 'auto:0' : 'auto:1');
+$('toggle').onclick = () => client.publish('kong1650-batty-7f3a/set', data[2] === '1' ? 'fan:0' : 'fan:1');
+$('mode').onclick = () => client.publish('kong1650-batty-7f3a/set', data[3] === '1' ? 'auto:0' : 'auto:1');
 $('tOn').oninput = $('tOff').oninput = e => e.target.dataset.edited = '1';
 $('save').onclick = () => {
   const hi = parseFloat($('tOn').value), lo = parseFloat($('tOff').value);
   if (!(hi > lo && hi <= 80 && lo >= -40)) return render('ค่าเปิดต้องสูงกว่าค่าปิด (-40 ถึง 80)');
-  client.publish('home/fan/set', `temp:${hi},${lo}`);
+  client.publish('kong1650-batty-7f3a/set', `temp:${hi},${lo}`);
   delete $('tOn').dataset.edited;
   delete $('tOff').dataset.edited;
   render('ส่งค่าอุณหภูมิแล้ว');
 };
-if ($('host').value) connect();
+$('connect').onclick = connect;
 </script>
 </body>
 </html>
