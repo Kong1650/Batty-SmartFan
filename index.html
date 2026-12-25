@@ -54,7 +54,7 @@ function render(text) {
 function connect() {
   client?.end(true);
   board = false; data = null;
-  client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+  client = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
   render('กำลังเชื่อมต่อ');
   client.on('connect', () => {
     client.subscribe(['kong1650-batty-7f3a/status', 'kong1650-batty-7f3a/online']);
