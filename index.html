@@ -4,108 +4,180 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SMART FAN | IoT Control</title>
+<title>SMART FAN Dashboard</title>
+
 <style>
 *{box-sizing:border-box}
 :root{
-  --bg:#0b151d;--panel:#142630;--panel2:#1b3541;
-  --text:#effaff;--muted:#91aab5;--cyan:#36d6e7;
-  --green:#39d98a;--red:#ff647c;
+  --bg:#0b1420;
+  --card:#142536;
+  --card2:#1b3043;
+  --text:#f1f7fc;
+  --muted:#91a7b9;
+  --blue:#36c5e8;
+  --green:#36d995;
 }
 body{
-  margin:0;background:var(--bg);color:var(--text);
+  margin:0;
+  padding:25px 16px;
+  background:var(--bg);
+  color:var(--text);
   font-family:Arial,"Noto Sans Thai",sans-serif;
-  padding:24px 16px 40px;
 }
-main{max-width:520px;margin:auto}
+main{max-width:440px;margin:auto}
 header{
-  display:flex;justify-content:space-between;
-  align-items:center;margin-bottom:25px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:28px;
 }
-h1{font-size:25px;letter-spacing:1px;margin:0}
-.subtitle{color:var(--muted);font-size:12px;margin-top:5px}
+h1{font-size:25px;margin:0;letter-spacing:1px}
+.subtitle{font-size:11px;color:var(--muted);margin-top:5px}
 .status{
-  padding:8px 12px;border-radius:30px;
-  background:#253944;color:var(--muted);font-size:12px;
+  font-size:11px;
+  padding:8px 12px;
+  border-radius:20px;
+  background:#49313a;
+  color:#ff8799;
 }
-.status.online{background:#123d32;color:var(--green)}
-.status.offline{background:#452631;color:var(--red)}
-.section-title{font-size:13px;color:var(--muted);margin:22px 0 10px}
+.status.online{background:#153c32;color:var(--green)}
+.heading{
+  color:var(--muted);
+  font-size:12px;
+  letter-spacing:1px;
+  margin:22px 0 12px;
+}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .card{
-  background:var(--panel);border:1px solid #263e49;
-  border-radius:18px;padding:18px;
+  background:var(--card);
+  border:1px solid #243a4d;
+  border-radius:17px;
+  padding:18px;
 }
-.metric-label{font-size:13px;color:var(--muted)}
-.metric{font-size:35px;font-weight:700;margin-top:12px}
-.unit{font-size:15px;color:var(--cyan)}
-.control{margin-top:12px}
+.symbol{font-size:23px;color:var(--blue)}
+.label{font-size:12px;color:var(--muted);margin-top:8px}
+.value{font-size:34px;font-weight:bold;margin-top:8px}
+.unit{font-size:14px;color:var(--blue)}
+.fan{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.fan-icon{
+  width:90px;
+  height:90px;
+  color:var(--blue);
+  display:block;
+}
+.fan-icon.spinning{
+  animation:fanSpin 0.65s linear infinite;
+}
+@keyframes fanSpin{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
+}
+.fan-state{font-size:23px;font-weight:bold;margin-top:8px}
 button{
-  width:100%;border:0;border-radius:13px;padding:15px;
-  font-size:15px;font-weight:bold;cursor:pointer;
-  background:var(--cyan);color:#08202a;margin-top:10px;
+  width:100%;
+  border:0;
+  border-radius:11px;
+  padding:14px;
+  margin-top:11px;
+  background:var(--blue);
+  color:#071a26;
+  font-size:14px;
+  font-weight:bold;
+  cursor:pointer;
 }
-button.secondary{background:var(--panel2);color:var(--text)}
+button.secondary{background:var(--card2);color:white}
 button:disabled{opacity:.35;cursor:not-allowed}
-.fan-card{padding:20px}
-.fan-row{display:flex;justify-content:space-between;align-items:center}
-.fan-icon{font-size:36px;color:var(--cyan)}
-.fan-state{font-size:22px;font-weight:bold;margin-top:8px}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 input{
-  width:100%;padding:13px;border-radius:10px;
-  border:1px solid #38515d;background:#0d1d26;
-  color:white;font-size:16px;margin-top:8px;
+  width:100%;
+  padding:12px;
+  margin-top:9px;
+  border:1px solid #385064;
+  border-radius:10px;
+  background:#0e1d2a;
+  color:white;
+  font-size:16px;
 }
-.temp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.note{color:var(--muted);font-size:11px;text-align:center;margin-top:25px}
-#statusText{font-size:13px;color:var(--muted);margin-top:12px}
+.note{
+  text-align:center;
+  color:var(--muted);
+  font-size:10px;
+  margin-top:25px;
+}
+#statusText{font-size:12px;color:var(--muted);margin-top:12px}
 </style>
 </head>
+
 <body>
 <main>
+
 <header>
   <div>
     <h1>SMART FAN</h1>
-    <div class="subtitle">IOT TEMPERATURE CONTROL SYSTEM</div>
+    <div class="subtitle">IOT CONTROL SYSTEM</div>
   </div>
-  <div id="connection" class="status offline">OFFLINE</div>
+  <div id="connection" class="status">OFFLINE</div>
 </header>
 
-<div class="section-title">SENSOR MONITORING</div>
+<div class="heading">SENSOR MONITORING</div>
+
 <div class="grid">
   <div class="card">
-    <div class="metric-label">อุณหภูมิ</div>
-    <div class="metric"><span id="temp">--</span><span class="unit"> °C</span></div>
+    <div class="symbol">🌡</div>
+    <div class="label">TEMPERATURE</div>
+    <div class="value"><span id="temp">--</span><span class="unit"> °C</span></div>
   </div>
+
   <div class="card">
-    <div class="metric-label">ความชื้น</div>
-    <div class="metric"><span id="hum">--</span><span class="unit"> %</span></div>
+    <div class="symbol">💧</div>
+    <div class="label">HUMIDITY</div>
+    <div class="value"><span id="hum">--</span><span class="unit"> %</span></div>
   </div>
 </div>
 
-<div class="section-title">FAN CONTROL</div>
-<div class="card fan-card">
-  <div class="fan-row">
+<div class="heading">FAN CONTROL</div>
+
+<div class="card">
+  <div class="fan">
     <div>
-      <div class="metric-label">สถานะพัดลม</div>
+      <div class="label">FAN STATUS</div>
       <div id="fanState" class="fan-state">OFF</div>
     </div>
-    <div class="fan-icon">✺</div>
+
+    <!-- รูปพัดลม SVG 4 ใบพัด -->
+    <svg id="fanIcon" class="fan-icon"
+         viewBox="0 0 100 100"
+         xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path d="M50 44 C42 29 30 7 43 5 C61 2 59 28 54 44 Z"/>
+        <path d="M56 50 C71 42 93 30 95 43 C98 61 72 59 56 54 Z"/>
+        <path d="M50 56 C58 71 70 93 57 95 C39 98 41 72 46 56 Z"/>
+        <path d="M44 50 C29 58 7 70 5 57 C2 39 28 41 44 46 Z"/>
+      </g>
+      <circle cx="50" cy="50" r="9" fill="#0b1420"
+              stroke="currentColor" stroke-width="4"/>
+    </svg>
   </div>
+
   <button id="toggle" disabled>เปิดพัดลม</button>
   <button id="mode" class="secondary" disabled>เปิดโหมดอัตโนมัติ</button>
-  <div id="statusText">กรุณาเชื่อมต่ออุปกรณ์</div>
+  <div id="statusText">กรุณาเชื่อมต่อระบบ</div>
 </div>
 
-<div class="section-title">AUTO TEMPERATURE SETTINGS</div>
+<div class="heading">AUTO TEMPERATURE SETTINGS</div>
+
 <div class="card">
-  <div class="temp-grid">
+  <div class="inputs">
     <div>
-      <div class="metric-label">อุณหภูมิเปิดพัดลม (°C)</div>
+      <div class="label">อุณหภูมิเปิด (°C)</div>
       <input id="tOn" type="number" step="0.5" placeholder="เปิด">
     </div>
     <div>
-      <div class="metric-label">อุณหภูมิปิดพัดลม (°C)</div>
+      <div class="label">อุณหภูมิปิด (°C)</div>
       <input id="tOff" type="number" step="0.5" placeholder="ปิด">
     </div>
   </div>
@@ -113,159 +185,121 @@ input{
 </div>
 
 <button id="connect">เชื่อมต่อระบบ</button>
-<div class="note">SMART FAN CONTROL • ESP32-C3 • MQTT</div>
+
+<div class="note">SMART FAN • ESP32-C3 • MQTT</div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+
 <script>
 const $ = id => document.getElementById(id);
 
-const TOPIC_STATUS = 'kong1650-batty-7f3a/status';
-const TOPIC_SET = 'kong1650-batty-7f3a/set';
-const TOPIC_ONLINE = 'kong1650-batty-7f3a/online';
-
-let client = null;
-let board = false;
-let data = null;
-let lastStatusAt = 0;
+let client, board = false, data = null;
 
 function render(message){
-  const connected = !!client && client.connected;
-  const ok = connected && board && data;
+  const ok = client?.connected && board && data;
+  const [t,h,f,a,hi,lo] = ok ? data : [];
 
-  $('connection').textContent = !connected ? 'MQTT OFFLINE' :
-    board ? 'BOARD ONLINE' : 'WAITING FOR BOARD';
-  $('connection').className = 'status ' + (ok ? 'online' : 'offline');
+  $('connection').textContent =
+    !client?.connected ? 'OFFLINE' : board ? 'ONLINE' : 'WAITING';
 
-  if(data){
-    $('temp').textContent = data[0] === 'nan' ? '--' : data[0];
-    $('hum').textContent = data[1] === 'nan' ? '--' : data[1];
-    $('fanState').textContent = data[2] === '1' ? 'ON' : 'OFF';
-    $('toggle').textContent = data[2] === '1' ? 'ปิดพัดลม' : 'เปิดพัดลม';
-    $('mode').textContent = data[3] === '1' ? 'ปิดโหมดอัตโนมัติ' : 'เปิดโหมดอัตโนมัติ';
+  $('connection').className = 'status ' + (ok ? 'online' : '');
 
-    if(ok){
-      if(document.activeElement !== $('tOn') && !$('tOn').dataset.edited)
-        $('tOn').value = data[4];
-      if(document.activeElement !== $('tOff') && !$('tOff').dataset.edited)
-        $('tOff').value = data[5];
-    }
-  }else{
-    $('temp').textContent = '--';
-    $('hum').textContent = '--';
-    $('fanState').textContent = '--';
+  $('temp').textContent = !ok || t === 'nan' ? '--' : t;
+  $('hum').textContent = !ok || h === 'nan' ? '--' : h;
+
+  $('fanState').textContent = f === '1' && ok ? 'ON' : 'OFF';
+
+  // สั่งให้รูปพัดลมหมุนเมื่อพัดลมเปิด
+  $('fanIcon').classList.toggle('spinning', f === '1' && !!ok);
+
+  $('toggle').textContent = f === '1' ? 'ปิดพัดลม' : 'เปิดพัดลม';
+  $('mode').textContent = a === '1' ? 'ปิดโหมดอัตโนมัติ' : 'เปิดโหมดอัตโนมัติ';
+
+  $('toggle').disabled = $('mode').disabled = $('save').disabled = !ok;
+
+  if(ok){
+    if(document.activeElement !== $('tOn') && !$('tOn').dataset.edited)
+      $('tOn').value = hi;
+    if(document.activeElement !== $('tOff') && !$('tOff').dataset.edited)
+      $('tOff').value = lo;
   }
 
-  $('toggle').disabled = !ok;
-  $('mode').disabled = !ok;
-  $('save').disabled = !ok;
-
   $('statusText').textContent = message ||
-    (!connected ? 'ยังไม่ได้เชื่อมต่อ MQTT' :
-    !board ? 'กำลังรอข้อมูลจากบอร์ด' :
-    data[2] === '1' ? 'พัดลมกำลังทำงาน' : 'พัดลมหยุดทำงาน');
+    (!client?.connected ? 'ยังไม่ได้เชื่อมต่อ' :
+    !ok ? 'กำลังรอบอร์ดออนไลน์' :
+    (f === '1' ? 'พัดลมเปิดอยู่' : 'พัดลมปิดอยู่') +
+    (a === '1' ? ' (AUTO)' : ' (MANUAL)'));
 }
 
 function connect(){
-  if(typeof mqtt === 'undefined'){
-    render('โหลด MQTT ไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ');
-    return;
-  }
-
-  if(client) client.end(true);
-
+  client?.end(true);
   board = false;
   data = null;
-  lastStatusAt = 0;
+
+  client = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+
   render('กำลังเชื่อมต่อ...');
 
-  client = mqtt.connect('wss://broker.emqx.io:8084/mqtt',{
-    reconnectPeriod:3000,
-    connectTimeout:10000,
-    clean:true
-  });
-
   client.on('connect',()=>{
-    client.subscribe([TOPIC_STATUS,TOPIC_ONLINE],err=>{
-      if(err) render('สมัครรับข้อมูลไม่สำเร็จ');
-      else render('เชื่อมต่อ MQTT สำเร็จ กำลังรอบอร์ด');
-    });
+    client.subscribe([
+      'kong1650-batty-7f3a/status',
+      'kong1650-batty-7f3a/online'
+    ]);
+    render('เชื่อมต่อ MQTT สำเร็จ');
   });
 
   client.on('message',(topic,msg)=>{
-    const value = msg.toString();
-
-    if(topic === TOPIC_ONLINE){
-      board = value === '1';
-      if(!board) data = null;
-    }
-
-    if(topic === TOPIC_STATUS){
-      const parts = value.split(',');
-      if(parts.length === 6){
-        data = parts;
+    if(topic.endsWith('online')){
+      board = msg.toString() === '1';
+    }else{
+      const values = msg.toString().split(',');
+      if(values.length === 6){
+        data = values;
         board = true;
-        lastStatusAt = Date.now();
       }
     }
-
     render();
   });
 
-  client.on('reconnect',()=>render('กำลังเชื่อมต่อใหม่...'));
-  client.on('close',()=>render('การเชื่อมต่อถูกตัด'));
-  client.on('error',()=>render('เชื่อมต่อไม่สำเร็จ'));
+  client.on('close',()=>render());
+  client.on('error',()=>render('เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ต'));
 }
 
-function publish(value){
-  if(!client || !client.connected || !board){
-    render('บอร์ดยังไม่ออนไลน์');
-    return;
-  }
-  client.publish(TOPIC_SET,value,err=>{
-    if(err) render('ส่งคำสั่งไม่สำเร็จ');
-  });
-}
-
-$('toggle').onclick=()=>{
-  if(!data) return;
-  publish(data[2] === '1' ? 'fan:0' : 'fan:1');
+$('toggle').onclick = ()=>{
+  client.publish(
+    'kong1650-batty-7f3a/set',
+    data[2] === '1' ? 'fan:0' : 'fan:1'
+  );
 };
 
-$('mode').onclick=()=>{
-  if(!data) return;
-  publish(data[3] === '1' ? 'auto:0' : 'auto:1');
+$('mode').onclick = ()=>{
+  client.publish(
+    'kong1650-batty-7f3a/set',
+    data[3] === '1' ? 'auto:0' : 'auto:1'
+  );
 };
 
-$('tOn').oninput=()=> $('tOn').dataset.edited='1';
-$('tOff').oninput=()=> $('tOff').dataset.edited='1';
+$('tOn').oninput = $('tOff').oninput = e=>{
+  e.target.dataset.edited = '1';
+};
 
-$('save').onclick=()=>{
-  const hi=parseFloat($('tOn').value);
-  const lo=parseFloat($('tOff').value);
+$('save').onclick = ()=>{
+  const hi = parseFloat($('tOn').value);
+  const lo = parseFloat($('tOff').value);
 
-  if(!(hi>lo && hi<=80 && lo>=-40)){
-    render('ค่าเปิดต้องสูงกว่าค่าปิด และอยู่ระหว่าง -40 ถึง 80');
-    return;
-  }
+  if(!(hi > lo && hi <= 80 && lo >= -40))
+    return render('ค่าเปิดต้องสูงกว่าค่าปิด (-40 ถึง 80)');
 
-  publish(`temp:${hi},${lo}`);
+  client.publish('kong1650-batty-7f3a/set',`temp:${hi},${lo}`);
+
   delete $('tOn').dataset.edited;
   delete $('tOff').dataset.edited;
+
+  render('ส่งค่าการตั้งค่าแล้ว');
 };
 
-$('connect').onclick=connect;
-
-setInterval(()=>{
-  if(lastStatusAt && Date.now()-lastStatusAt>15000){
-    board=false;
-    data=null;
-    lastStatusAt=0;
-    render('ไม่ได้รับข้อมูลจากบอร์ดเกิน 15 วินาที');
-  }
-},3000);
-
-render();
+$('connect').onclick = connect;
 </script>
 </body>
 </html>
