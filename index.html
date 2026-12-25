@@ -1,86 +1,363 @@
+
 <!doctype html>
 <html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fan Controller</title>
+
 <style>
-:root{--bg:#eef5f6;--fg:#12323a;--card:#fff;--on:#0b7f8c;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0f2329;--fg:#e4f3f5;--card:#173039;--on:#1f97a5;color-scheme:dark}}
-body{margin:0;padding:24px;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;text-align:center}
-main{max-width:340px;margin:auto}
-.row{display:flex;gap:10px}
-.row div{flex:1;background:var(--card);border-radius:12px;padding:14px}
-b{display:block;font-size:2.2rem}
-button{font:inherit;width:100%;padding:14px;margin-top:12px;border:0;border-radius:12px;background:var(--on);color:#fff;cursor:pointer}
-button:disabled{opacity:.45;cursor:default}
-.row input{min-width:0}input{font:inherit;box-sizing:border-box;width:100%;padding:12px;margin-top:8px;border-radius:12px;border:1px solid #6b8f96;background:var(--card);color:var(--fg)}
+:root {
+  --bg:#eef5f6;
+  --fg:#12323a;
+  --card:#fff;
+  --on:#0b7f8c;
+  color-scheme:light;
+}
+
+@media (prefers-color-scheme:dark) {
+  :root {
+    --bg:#0f2329;
+    --fg:#e4f3f5;
+    --card:#173039;
+    --on:#1f97a5;
+    color-scheme:dark;
+  }
+}
+
+body {
+  margin:0;
+  padding:24px;
+  background:var(--bg);
+  color:var(--fg);
+  font-family:system-ui,sans-serif;
+  text-align:center;
+}
+
+main {
+  max-width:340px;
+  margin:auto;
+}
+
+.row {
+  display:flex;
+  gap:10px;
+}
+
+.row div {
+  flex:1;
+  background:var(--card);
+  border-radius:12px;
+  padding:14px;
+}
+
+b {
+  display:block;
+  font-size:2.2rem;
+}
+
+button {
+  font:inherit;
+  width:100%;
+  padding:14px;
+  margin-top:12px;
+  border:0;
+  border-radius:12px;
+  background:var(--on);
+  color:#fff;
+  cursor:pointer;
+}
+
+button:disabled {
+  opacity:.45;
+  cursor:default;
+}
+
+.row input {
+  min-width:0;
+}
+
+input {
+  font:inherit;
+  box-sizing:border-box;
+  width:100%;
+  padding:12px;
+  margin-top:8px;
+  border-radius:12px;
+  border:1px solid #6b8f96;
+  background:var(--card);
+  color:var(--fg);
+}
 </style>
 </head>
+
 <body>
+
 <main>
 <h1>Fan Controller</h1>
+
 <div class="row">
-  <div>อุณหภูมิ (°C)<b id="temp">–</b></div>
-  <div>ความชื้น (%)<b id="hum">–</b></div>
+  <div>
+    อุณหภูมิ (°C)
+    <b id="temp">–</b>
+  </div>
+
+  <div>
+    ความชื้น (%)
+    <b id="hum">–</b>
+  </div>
 </div>
+
 <p id="status" role="status">ยังไม่ได้เชื่อมต่อ</p>
+
 <button id="connect">เชื่อมต่อ WiFi</button>
 <button id="toggle" disabled>เปิดพัดลม</button>
 <button id="mode" disabled>เปิดโหมดอัตโนมัติ</button>
+
 <p>โหมดอัตโนมัติ: เปิดและปิดพัดลมที่ (°C)</p>
-<div class="row"><input id="tOn" type="number" step="0.5" aria-label="อุณหภูมิเปิดพัดลม" placeholder="เปิด"><input id="tOff" type="number" step="0.5" aria-label="อุณหภูมิปิดพัดลม" placeholder="ปิด"></div>
+
+<div class="row">
+  <input id="tOn" type="number" step="0.5"
+    aria-label="อุณหภูมิเปิดพัดลม" placeholder="เปิด">
+
+  <input id="tOff" type="number" step="0.5"
+    aria-label="อุณหภูมิปิดพัดลม" placeholder="ปิด">
+</div>
+
 <button id="save" disabled>บันทึกอุณหภูมิ</button>
 </main>
+
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+
 <script>
-const $ = i => document.getElementById(i);
-let client, board = false, data = null;
-function render(text) {
-  const ok = client?.connected && board && data;
-  const [t, h, f, a, hi, lo] = ok ? data : [];
-  $('mode').textContent = a === '1' ? 'ปิดโหมดอัตโนมัติ' : 'เปิดโหมดอัตโนมัติ';
-  $('mode').disabled = $('save').disabled = !ok;
-  for (const [el, v] of [[$('tOn'), hi], [$('tOff'), lo]])
-    if (ok && el !== document.activeElement && !el.dataset.edited) el.value = v;
-  $('temp').textContent = !ok || t === 'nan' ? '–' : t;
-  $('hum').textContent = !ok || h === 'nan' ? '–' : h;
-  $('status').textContent = text || (!client?.connected ? 'ยังไม่ได้เชื่อมต่อ' :
-    !ok ? 'บอร์ดออฟไลน์' : (f === '1' ? 'พัดลมเปิดอยู่' : 'พัดลมปิดอยู่') + (a === '1' ? ' (อัตโนมัติ)' : ' (สั่งเอง)'));
-  $('toggle').textContent = f === '1' ? 'ปิดพัดลม' : 'เปิดพัดลม';
+const $ = id => document.getElementById(id);
+
+// MQTT CONFIG
+const MQTT_URL = 'wss://broker.emqx.io:8084/mqtt';
+
+const TOPIC_STATUS = 'kong1650-batty-7f3a/status';
+const TOPIC_ONLINE = 'kong1650-batty-7f3a/online';
+const TOPIC_SET = 'kong1650-batty-7f3a/set';
+
+let client = null;
+let board = false;
+let data = null;
+let lastStatusAt = 0;
+let connecting = false;
+
+function render(message) {
+
+  const fresh =
+    lastStatusAt > 0 &&
+    Date.now() - lastStatusAt < 10000;
+
+  const ok =
+    client?.connected &&
+    board &&
+    data &&
+    data.length >= 6 &&
+    fresh;
+
+  const [t,h,f,a,hi,lo] = ok ? data : [];
+
+  $('mode').textContent =
+    a === '1'
+      ? 'ปิดโหมดอัตโนมัติ'
+      : 'เปิดโหมดอัตโนมัติ';
+
+  $('mode').disabled = !ok;
+  $('save').disabled = !ok;
   $('toggle').disabled = !ok;
+
+  for (const [el,value] of [
+    [$('tOn'),hi],
+    [$('tOff'),lo]
+  ]) {
+    if (
+      ok &&
+      el !== document.activeElement &&
+      !el.dataset.edited
+    ) {
+      el.value = value;
+    }
+  }
+
+  $('temp').textContent =
+    !ok || t === 'nan' ? '–' : t;
+
+  $('hum').textContent =
+    !ok || h === 'nan' ? '–' : h;
+
+  if (message) {
+    $('status').textContent = message;
+  } else if (!client?.connected) {
+    $('status').textContent = 'ยังไม่ได้เชื่อมต่อ';
+  } else if (!ok) {
+    $('status').textContent = 'บอร์ดออฟไลน์';
+  } else {
+    $('status').textContent =
+      (f === '1' ? 'พัดลมเปิดอยู่' : 'พัดลมปิดอยู่') +
+      (a === '1' ? ' (อัตโนมัติ)' : ' (สั่งเอง)');
+  }
+
+  $('toggle').textContent =
+    f === '1' ? 'ปิดพัดลม' : 'เปิดพัดลม';
 }
 
 function connect() {
-  client?.end(true);
-  board = false; data = null;
-  client = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
-  render('กำลังเชื่อมต่อ');
+
+  if (connecting) return;
+
+  connecting = true;
+
+  if (client) {
+    client.end(true);
+  }
+
+  board = false;
+  data = null;
+  lastStatusAt = 0;
+
+  render('กำลังเชื่อมต่อ EMQX...');
+
+  client = mqtt.connect(MQTT_URL, {
+    clientId: 'fan_web_' + Math.random().toString(16).slice(2,10),
+    clean: true,
+    connectTimeout: 15000,
+    reconnectPeriod: 3000,
+    keepalive: 30
+  });
+
   client.on('connect', () => {
-    client.subscribe(['kong1650-batty-7f3a/status', 'kong1650-batty-7f3a/online']);
+
+    connecting = false;
+
+    client.subscribe(
+      [TOPIC_STATUS, TOPIC_ONLINE],
+      { qos: 0 },
+      (err) => {
+        if (err) {
+          render('สมัครรับข้อมูลไม่สำเร็จ');
+        } else {
+          render('เชื่อมต่อ EMQX แล้ว กำลังรอข้อมูลบอร์ด');
+        }
+      }
+    );
+  });
+
+  client.on('message', (topic,msg) => {
+
+    const value = msg.toString();
+
+    if (topic === TOPIC_ONLINE) {
+      board = value === '1';
+    }
+
+    if (topic === TOPIC_STATUS) {
+
+      const parts = value.split(',');
+
+      if (parts.length >= 6) {
+        data = parts;
+        lastStatusAt = Date.now();
+
+        // ใช้ข้อมูล status ยืนยันว่าบอร์ดยังส่งข้อมูล
+        board = true;
+      }
+    }
+
     render();
   });
-  client.on('message', (topic, msg) => {
-    if (topic.endsWith('online')) board = msg.toString() === '1';
-    else data = msg.toString().split(',');
-    render();
+
+  client.on('reconnect', () => {
+    connecting = true;
+    render('กำลังเชื่อมต่อใหม่...');
   });
-  client.on('close', () => render());
-  client.on('error', () => render('เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ต'));
+
+  client.on('close', () => {
+    connecting = false;
+    render('การเชื่อมต่อ MQTT หลุด');
+  });
+
+  client.on('offline', () => {
+    render('MQTT ออฟไลน์ กำลังเชื่อมต่อใหม่');
+  });
+
+  client.on('error', (err) => {
+    connecting = false;
+    console.error('MQTT Error:',err);
+    render('เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ต');
+  });
 }
 
-$('toggle').onclick = () => client.publish('kong1650-batty-7f3a/set', data[2] === '1' ? 'fan:0' : 'fan:1');
-$('mode').onclick = () => client.publish('kong1650-batty-7f3a/set', data[3] === '1' ? 'auto:0' : 'auto:1');
-$('tOn').oninput = $('tOff').oninput = e => e.target.dataset.edited = '1';
-$('save').onclick = () => {
-  const hi = parseFloat($('tOn').value), lo = parseFloat($('tOff').value);
-  if (!(hi > lo && hi <= 80 && lo >= -40)) return render('ค่าเปิดต้องสูงกว่าค่าปิด (-40 ถึง 80)');
-  client.publish('kong1650-batty-7f3a/set', `temp:${hi},${lo}`);
-  delete $('tOn').dataset.edited;
-  delete $('tOff').dataset.edited;
-  render('ส่งค่าอุณหภูมิแล้ว');
+// FAN CONTROL
+$('toggle').onclick = () => {
+
+  if (!client?.connected || !data) return;
+
+  const command =
+    data[2] === '1' ? 'fan:0' : 'fan:1';
+
+  client.publish(TOPIC_SET,command);
 };
+
+// AUTO MODE
+$('mode').onclick = () => {
+
+  if (!client?.connected || !data) return;
+
+  const command =
+    data[3] === '1' ? 'auto:0' : 'auto:1';
+
+  client.publish(TOPIC_SET,command);
+};
+
+// TEMPERATURE INPUT
+$('tOn').oninput = $('tOff').oninput = (e) => {
+  e.target.dataset.edited = '1';
+};
+
+// SAVE TEMPERATURE
+$('save').onclick = () => {
+
+  if (!client?.connected) return;
+
+  const hi = parseFloat($('tOn').value);
+  const lo = parseFloat($('tOff').value);
+
+  if (!(hi > lo && hi <= 80 && lo >= -40)) {
+    render('ค่าเปิดต้องสูงกว่าค่าปิด (-40 ถึง 80)');
+    return;
+  }
+
+  client.publish(
+    TOPIC_SET,
+    `temp:${hi},${lo}`,
+    { qos: 0 },
+    (err) => {
+      if (err) {
+        render('ส่งค่าไม่สำเร็จ');
+      } else {
+        delete $('tOn').dataset.edited;
+        delete $('tOff').dataset.edited;
+        render('ส่งค่าอุณหภูมิแล้ว');
+      }
+    }
+  );
+};
+
+// CONNECT BUTTON
 $('connect').onclick = connect;
+
+// CHECK BOARD STATUS EVERY 2 SECONDS
+setInterval(() => {
+
+  if (client?.connected) {
+    render();
+  }
+
+},2000);
+
 </script>
 </body>
 </html>
